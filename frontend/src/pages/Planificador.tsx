@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   CalendarDays,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Copy,
+  GraduationCap,
   Layers,
   Loader2,
   Pencil,
@@ -24,7 +26,9 @@ import ChipAsignatura from '../components/ChipAsignatura';
 import ClasesListas from '../components/ClasesListas';
 import { temaDe } from '../lib/temas';
 
-type Vista = 'mias' | 'listas' | 'curriculum';
+type Vista = 'mias' | 'listas' | 'curriculum' | 'simce' | 'paes';
+
+const VISTAS: readonly Vista[] = ['mias', 'listas', 'curriculum', 'simce', 'paes'];
 
 export default function Planificador() {
   const navigate = useNavigate();
@@ -43,8 +47,8 @@ export default function Planificador() {
   const [parametros, setParametros] = useSearchParams();
   const vistaUrl = parametros.get('vista');
   const vista: Vista =
-    vistaUrl === 'listas' || vistaUrl === 'mias' || vistaUrl === 'curriculum'
-      ? vistaUrl
+    VISTAS.includes(vistaUrl as Vista)
+      ? (vistaUrl as Vista)
       : !cargando && clases.length === 0 && !error ? 'listas' : 'mias';
   const cambiarVista = (v: Vista) => setParametros({ vista: v }, { replace: true });
 
@@ -236,12 +240,14 @@ export default function Planificador() {
         </Link>
       </header>
 
-      <div role="tablist" aria-label="Clases" className="flex w-full gap-1 rounded-full border-2 border-ink-900 bg-white p-1 shadow-sticker-sm sm:w-fit">
+      <div role="tablist" aria-label="Clases" className="flex w-full flex-wrap gap-1 rounded-3xl border-2 border-ink-900 bg-white p-1 shadow-sticker-sm sm:w-fit sm:flex-nowrap sm:rounded-full">
         {(
           [
             ['mias', 'Mis clases'],
             ['listas', 'Clases listas'],
             ['curriculum', 'Currículum'],
+            ['simce', 'SIMCE'],
+            ['paes', 'PAES'],
           ] as const
         ).map(([v, texto]) => (
           <button
@@ -257,6 +263,8 @@ export default function Planificador() {
           >
             {v === 'listas' && <Sparkles size={15} className="hidden sm:block" />}
             {v === 'curriculum' && <BookOpen size={15} className="hidden sm:block" />}
+            {v === 'simce' && <ClipboardCheck size={15} className="hidden sm:block" />}
+            {v === 'paes' && <GraduationCap size={15} className="hidden sm:block" />}
             {texto}
             {v === 'mias' && !cargando && <span className="text-xs font-semibold opacity-70">({clases.length})</span>}
           </button>
@@ -274,6 +282,22 @@ export default function Planificador() {
       )}
 
       {vista === 'curriculum' && <ExploradorCurricular embebido clasesPropias={clases} />}
+
+      {vista === 'simce' && (
+        <Proximamente
+          icono={<ClipboardCheck size={28} />}
+          titulo="SIMCE"
+          descripcion="Clases de reforzamiento para el SIMCE de Lectura y Matemática de 4° y 6° básico, alineadas a los objetivos de aprendizaje que evalúa la prueba."
+        />
+      )}
+
+      {vista === 'paes' && (
+        <Proximamente
+          icono={<GraduationCap size={28} />}
+          titulo="PAES"
+          descripcion="Preparación para la PAES (Competencia Lectora y Competencia Matemática), pensada para cuando EducaApp llegue a enseñanza media."
+        />
+      )}
 
       {vista === 'listas' && (
         <ClasesListas
@@ -341,6 +365,21 @@ export default function Planificador() {
         onConfirmar={confirmarEliminar}
         onCancelar={() => setPorEliminar(null)}
       />
+    </div>
+  );
+}
+
+/** Pestaña reservada para una mejora futura (SIMCE, PAES). */
+function Proximamente({ icono, titulo, descripcion }: { icono: ReactNode; titulo: string; descripcion: string }) {
+  return (
+    <div className="rounded-card border-2 border-dashed border-ink-300 bg-white px-6 py-12 text-center">
+      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-sol text-ink-900">{icono}</div>
+      <p className="text-lg font-bold text-ink-900">{titulo}: próximamente</p>
+      <p className="mx-auto mt-2 max-w-xl text-sm text-ink-500">{descripcion}</p>
+      <p className="mx-auto mt-3 max-w-xl text-xs text-ink-500">
+        Es una mejora futura: requiere reunir y alinear con el currículum una gran cantidad de información
+        (preguntas liberadas, ensayos y resultados).
+      </p>
     </div>
   );
 }
